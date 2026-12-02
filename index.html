@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101a1b">
+  <title>Orbit — демо торгового терминала</title>
+  <script src="https://telegram.org/js/telegram-web-app.js?65"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #101a1b;
+      --panel: #172324;
+      --panel-raised: #1d2b2c;
+      --line: #2a3a3b;
+      --muted: #9bacaa;
+      --paper: #eff5ed;
+      --mint: #a7efc1;
+      --mint-deep: #287c58;
+      --amber: #f0c77b;
+      --coral: #ff9a88;
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; color: var(--paper); background: var(--ink); }
+    body.telegram-light { --ink: #f4f7f4; --panel: #ffffff; --panel-raised: #edf2ee; --line: #dce5df; --muted: #64736a; --paper: #192820; --mint: #267c52; --mint-deep: #287c58; --amber: #92651a; --coral: #b94d42; }
+    body.telegram-light .brand-mark { color: #f4f7f4; }
+    body.telegram-light .demo-badge { border-color: #c6d9bf; color: #3e623d; background: #eaf3e4; }
+    body.telegram-light .avatar { color: #192820; }
+    body.telegram-light .balance small { color: #63736a; }
+    body.telegram-light .btn { color: var(--paper); }
+    body.telegram-light .btn-primary { color: #fff; }
+    body.telegram-light .period[aria-pressed="true"] { background: #e4eee7; }
+    body.telegram-light .choice { background: #f0f5f1; }
+    body.telegram-light .activity-icon { background: #e3f0e7; }
+    body.telegram-light .activity-icon.out { background: #f2ecdc; }
+    body.telegram-light .notice { border-color: #dce7dc; color: #506253; background: #eef4ed; }
+    body.telegram-light .notice strong { color: #267c52; }
+    body.telegram-light .bottom-nav { background: #ffffffed; }
+    body.telegram-light .field { color: var(--paper); background: #f7faf7; }
+    body.telegram-light .field-label { color: var(--paper); }
+    body.telegram-light .chart-grid line { stroke: #dce5df; }
+    body.telegram-light .chart-label { fill: #74837a; }
+    html { scroll-padding-bottom: calc(4.25rem + env(safe-area-inset-bottom, 0px)); }
+    body { min-height: 100dvh; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { max-width: 1240px; margin: auto; padding: 22px 32px 38px; }
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 30px; }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 720; letter-spacing: -.04em; }
+    .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 12px; color: var(--ink); background: var(--mint); }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .demo-badge { display: inline-flex; align-items: center; gap: 8px; border: 1px solid #536345; padding: 7px 11px; border-radius: 999px; color: #d7e9be; background: #293328; font-size: 12px; font-weight: 650; letter-spacing: .01em; }
+    .demo-badge::before { content: ""; width: 7px; height: 7px; background: var(--mint); border-radius: 50%; }
+    .user-chip { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; }
+    .avatar { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: var(--ink); background: #d6bd91; font-weight: 750; }
+    .layout { display: grid; grid-template-columns: minmax(0, 1fr) 310px; gap: 22px; align-items: start; }
+    .main-column { min-width: 0; }
+    .heading-row { display: flex; justify-content: space-between; align-items: end; gap: 18px; margin: 0 0 20px; }
+    h1 { font-size: clamp(25px, 3vw, 34px); letter-spacing: -.055em; line-height: 1.05; margin: 0; font-weight: 680; }
+    .date-label { margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .content-panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+    .balance-panel { padding: 25px 27px 19px; overflow: hidden; position: relative; }
+    .balance-panel::after { content: ""; position: absolute; width: 250px; height: 250px; right: 12%; top: -210px; background: #c2f7d2; opacity: .08; filter: blur(35px); border-radius: 50%; pointer-events: none; }
+    .balance-top { display: flex; justify-content: space-between; align-items: start; gap: 20px; position: relative; z-index: 1; }
+    .eyebrow { color: var(--muted); font-size: 13px; }
+    .balance { font-size: clamp(35px, 6vw, 52px); letter-spacing: -.065em; font-weight: 640; line-height: 1.1; margin: 9px 0 9px; }
+    .balance small { font-size: .43em; letter-spacing: -.02em; color: #c6d3ce; font-weight: 500; }
+    .change { color: var(--mint); font-size: 13px; font-weight: 600; }
+    .change span { color: var(--muted); font-weight: 450; margin-left: 4px; }
+    .actions { display: flex; gap: 9px; margin-top: 2px; }
+    .btn { border: 1px solid var(--line); border-radius: 11px; padding: 10px 14px; cursor: pointer; background: var(--panel-raised); color: var(--paper); font-size: 13px; font-weight: 620; transition: background .15s, transform .15s; }
+    .btn:hover { background: #2a3c3b; }
+    .btn:active { transform: translateY(1px); }
+    .btn-primary { background: var(--mint); color: #10211a; border-color: var(--mint); }
+    .btn-primary:hover { background: #c2f7d2; }
+    button:focus-visible, input:focus-visible { outline: 3px solid #f0c77b; outline-offset: 3px; }
+    .chart-wrap { margin: 24px -6px 0; position: relative; }
+    .chart { width: 100%; height: 210px; display: block; overflow: visible; }
+    .chart-grid line { stroke: #2b3a3b; stroke-dasharray: 3 6; }
+    .chart-area { fill: url(#areaFill); }
+    .chart-line { fill: none; stroke: var(--mint); stroke-width: 2.7; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+    .chart-dot { fill: var(--ink); stroke: var(--mint); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+    .chart-label { fill: #819391; font-size: 11px; font-family: inherit; }
+    .periods { display: flex; gap: 4px; margin-top: 4px; }
+    .period { border: 0; background: transparent; padding: 7px 11px; color: var(--muted); border-radius: 8px; font-size: 12px; cursor: pointer; }
+    .period[aria-pressed="true"] { background: #293938; color: var(--paper); }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; margin: 26px 0 12px; }
+    h2 { font-size: 17px; font-weight: 640; letter-spacing: -.025em; margin: 0; }
+    .subtle-link { color: var(--mint); border: 0; background: none; cursor: pointer; font-size: 12px; padding: 7px 0 7px 7px; }
+    .markets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .market { padding: 17px 17px 15px; }
+    .market-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); font-size: 11px; }
+    .live-label { display: inline-flex; align-items: center; gap: 6px; color: #c7d7c8; }
+    .live-label::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--amber); }
+    .market h3 { font-size: 15px; line-height: 1.4; letter-spacing: -.02em; min-height: 42px; margin: 12px 0 14px; font-weight: 590; }
+    .market-bottom { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .prob-label { font-size: 11px; color: var(--muted); }
+    .prob { font-size: 18px; font-weight: 650; margin-top: 2px; }
+    .market-choice { display: flex; gap: 6px; }
+    .choice { border: 1px solid var(--line); background: #21302f; border-radius: 8px; padding: 8px 10px; font-size: 11px; cursor: pointer; }
+    .choice:hover { border-color: var(--mint); color: var(--mint); }
+    .choice.no:hover { border-color: var(--coral); color: var(--coral); }
+    .side-panel { padding: 21px 19px; }
+    .side-title { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+    .count { color: var(--muted); font-size: 12px; }
+    .position { padding: 14px 0; border-top: 1px solid var(--line); }
+    .position:first-of-type { border-top: 0; padding-top: 0; }
+    .position-title { font-size: 13px; line-height: 1.45; margin: 0 0 10px; }
+    .position-row { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); }
+    .position-row strong { color: var(--paper); font-size: 12px; font-weight: 600; }
+    .positive { color: var(--mint) !important; }
+    .negative { color: var(--coral) !important; }
+    .position-side { display: flex; align-items: center; gap: 6px; color: var(--mint); font-size: 11px; margin-top: 8px; }
+    .position-side::before { content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .activity { margin-top: 18px; padding: 20px 20px 8px; }
+    .activity .section-heading { margin: 0 0 8px; }
+    .activity-row { display: grid; grid-template-columns: 35px minmax(0,1fr) auto; gap: 11px; align-items: center; padding: 13px 0; border-top: 1px solid var(--line); }
+    .activity-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: #293b34; color: var(--mint); font-size: 14px; }
+    .activity-icon.out { color: var(--amber); background: #39352b; }
+    .activity-text strong { display: block; font-size: 12px; font-weight: 600; }
+    .activity-text span { color: var(--muted); font-size: 11px; display: block; margin-top: 4px; }
+    .activity-amount { font-size: 12px; text-align: right; white-space: nowrap; }
+    .activity-amount small { display: block; color: var(--muted); font-size: 10px; margin-top: 4px; }
+    .notice { margin-top: 20px; padding: 12px 14px; border: 1px solid #39443a; border-radius: 12px; color: #b6c4b8; font-size: 11px; line-height: 1.5; background: #1a2422; }
+    .notice strong { color: var(--mint); font-weight: 650; }
+    .bottom-nav { display: none; }
+    dialog { width: min(420px, calc(100% - 28px)); border: 1px solid #425151; border-radius: 20px; background: #1a2829; color: var(--paper); padding: 0; box-shadow: 0 28px 90px #0009; }
+    dialog::backdrop { background: #071011b8; backdrop-filter: blur(5px); }
+    .dialog-inner { padding: 23px; }
+    .dialog-top { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+    .dialog-top h2 { font-size: 19px; }
+    .dialog-copy { margin: 9px 0 18px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .close-btn { border: 0; background: transparent; color: var(--muted); font-size: 22px; line-height: 1; cursor: pointer; padding: 0 3px; }
+    .field-label { display: block; color: #c8d4cf; font-size: 12px; margin-bottom: 7px; }
+    .field { width: 100%; border: 1px solid var(--line); background: #111d1e; padding: 12px 13px; border-radius: 10px; color: var(--paper); margin-bottom: 13px; }
+    .field-note { color: var(--muted); font-size: 11px; margin: -4px 0 16px; }
+    .dialog-actions { display: flex; gap: 9px; justify-content: end; }
+    .toast { position: fixed; z-index: 5; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translate(-50%, 20px); opacity: 0; pointer-events: none; background: #d7f4df; color: #17231d; border-radius: 12px; padding: 12px 16px; font-size: 13px; font-weight: 620; box-shadow: 0 8px 30px #0005; transition: opacity .2s, transform .2s; text-align: center; width: max-content; max-width: calc(100% - 28px); }
+    .toast.show { transform: translate(-50%, 0); opacity: 1; }
+    @media (max-width: 860px) {
+      .app { padding: 18px 20px 32px; }
+      .layout { grid-template-columns: minmax(0, 1fr) 275px; gap: 14px; }
+      .balance-panel { padding-inline: 21px; }
+      .market { padding: 15px; }
+    }
+    @media (max-width: 700px) {
+      body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+      .app { padding: 15px 14px 24px; }
+      .topbar { margin-bottom: 24px; }
+      .brand { font-size: 17px; }
+      .user-chip > span:first-child { display: none; }
+      .demo-badge { font-size: 10px; padding: 7px 9px; }
+      .layout { display: block; }
+      .heading-row { margin-bottom: 16px; }
+      .heading-row .user-chip { display: none; }
+      .balance-panel { padding: 20px 17px 14px; }
+      .balance-top { display: block; }
+      .balance { margin-top: 8px; font-size: 42px; }
+      .actions { margin-top: 16px; }
+      .actions .btn { flex: 1; }
+      .chart-wrap { margin-top: 20px; }
+      .chart { height: 170px; }
+      .markets { grid-template-columns: 1fr; }
+      .market h3 { min-height: 0; }
+      .side-panel { margin-top: 20px; }
+      .activity { padding-inline: 15px; }
+      .bottom-nav { position: fixed; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-around; padding: 9px 12px calc(9px + env(safe-area-inset-bottom)); background: #142021f2; border-top: 1px solid var(--line); backdrop-filter: blur(14px); }
+      .nav-item { display: grid; justify-items: center; gap: 4px; border: 0; background: none; color: #839491; font-size: 10px; padding: 3px 15px; cursor: pointer; }
+      .nav-item svg { width: 19px; height: 19px; }
+      .nav-item[aria-current="page"] { color: var(--mint); }
+      .nav-item[aria-current="page"] svg { stroke-width: 2.4; }
+    }
+    @media (max-width: 370px) {
+      .app { padding-inline: 11px; }
+      .balance { font-size: 36px; }
+      .actions .btn { padding-inline: 9px; }
+      .activity-row { grid-template-columns: 32px minmax(0,1fr) auto; gap: 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M4 15.5 9.1 10l3.2 3.2L20 5.5M14.5 5.5H20v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>orbit</div>
+      <span class="demo-badge">Демо · виртуальные средства</span>
+      <div class="user-chip"><span>Алексей</span><span class="avatar" aria-label="Профиль Алексея">А</span></div>
+    </header>
+
+    <div class="layout">
+      <div class="main-column">
+        <div class="heading-row"><div><h1>Портфель</h1><p class="date-label">Среда, 2 декабря · рынок открыт</p></div></div>
+        <section class="content-panel balance-panel" aria-labelledby="balance-label">
+          <div class="balance-top">
+            <div>
+              <div class="eyebrow" id="balance-label">Виртуальный баланс</div>
+              <div class="balance"><span id="balanceValue">12 840</span><small> USDC</small></div>
+              <div class="change">↗  +4,28% <span>за выбранный период</span></div>
+            </div>
+            <div class="actions">
+              <button class="btn btn-primary" type="button" data-action="add">＋ Пополнить демо</button>
+              <button class="btn" type="button" data-action="withdraw">Вывести</button>
+            </div>
+          </div>
+          <div class="chart-wrap">
+            <svg class="chart" viewBox="0 0 760 210" role="img" aria-labelledby="chart-title chart-desc" preserveAspectRatio="none">
+              <title id="chart-title">Изменение виртуального баланса</title><desc id="chart-desc">График демонстрационного портфеля, растущий с небольшими колебаниями.</desc>
+              <defs><linearGradient id="areaFill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#a7efc1" stop-opacity=".2"/><stop offset="1" stop-color="#a7efc1" stop-opacity="0"/></linearGradient></defs>
+              <g class="chart-grid"><line x1="0" y1="32" x2="760" y2="32"/><line x1="0" y1="90" x2="760" y2="90"/><line x1="0" y1="148" x2="760" y2="148"/></g>
+              <path class="chart-area" id="chartArea" d="M0 166 L55 150 L110 157 L165 118 L220 132 L275 101 L330 116 L385 75 L440 88 L495 59 L550 70 L605 40 L660 52 L715 24 L760 31 L760 190 L0 190 Z"/>
+              <path class="chart-line" id="chartLine" d="M0 166 L55 150 L110 157 L165 118 L220 132 L275 101 L330 116 L385 75 L440 88 L495 59 L550 70 L605 40 L660 52 L715 24 L760 31"/>
+              <circle class="chart-dot" id="chartDot" cx="760" cy="31" r="5"/>
+              <g class="chart-label"><text x="0" y="207">09:00</text><text x="181" y="207">12:00</text><text x="370" y="207">15:00</text><text x="558" y="207">18:00</text><text x="714" y="207">Сейчас</text></g>
+            </svg>
+          </div>
+          <div class="periods" role="group" aria-label="Период графика">
+            <button type="button" class="period" aria-pressed="false" data-period="1Д">1Д</button><button type="button" class="period" aria-pressed="true" data-period="1Н">1Н</button><button type="button" class="period" aria-pressed="false" data-period="1М">1М</button><button type="button" class="period" aria-pressed="false" data-period="Всё">Всё</button>
+          </div>
+        </section>
+
+        <section aria-labelledby="markets-heading">
+          <div class="section-heading"><h2 id="markets-heading">Рынки для изучения</h2><button class="subtle-link" type="button" data-action="markets">Все рынки</button></div>
+          <div class="markets">
+            <article class="content-panel market"><div class="market-meta"><span class="live-label">Технологии</span><span>до 31 дек.</span></div><h3>Выйдет ли крупная модель ИИ до конца года?</h3><div class="market-bottom"><div><div class="prob-label">Вероятность «Да»</div><div class="prob">68¢</div></div><div class="market-choice"><button class="choice" type="button" data-trade="Да">Да</button><button class="choice no" type="button" data-trade="Нет">Нет</button></div></div></article>
+            <article class="content-panel market"><div class="market-meta"><span class="live-label">Экономика</span><span>до 15 дек.</span></div><h3>Снизит ли ФРС ставку на ближайшем заседании?</h3><div class="market-bottom"><div><div class="prob-label">Вероятность «Да»</div><div class="prob">42¢</div></div><div class="market-choice"><button class="choice" type="button" data-trade="Да">Да</button><button class="choice no" type="button" data-trade="Нет">Нет</button></div></div></article>
+          </div>
+        </section>
+        <section class="content-panel activity" aria-labelledby="activity-heading">
+          <div class="section-heading"><h2 id="activity-heading">Последние операции</h2><button class="subtle-link" type="button" data-action="history">История</button></div>
+          <div id="activityList">
+            <div class="activity-row"><span class="activity-icon" aria-hidden="true">↗</span><div class="activity-text"><strong>Позиция закрыта</strong><span>Технологии · сегодня, 14:32</span></div><div class="activity-amount positive">+ 184 USDC<small>виртуальный P&amp;L</small></div></div>
+            <div class="activity-row"><span class="activity-icon out" aria-hidden="true">↙</span><div class="activity-text"><strong>Заявка на вывод</strong><span>Демо-запрос · сегодня, 11:08</span></div><div class="activity-amount">250 USDC<small>не отправлена</small></div></div>
+            <div class="activity-row"><span class="activity-icon" aria-hidden="true">↗</span><div class="activity-text"><strong>Позиция открыта</strong><span>Экономика · вчера, 18:47</span></div><div class="activity-amount">320 USDC<small>виртуальный объём</small></div></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="content-panel side-panel" aria-labelledby="positions-heading">
+        <div class="side-title"><h2 id="positions-heading">Мои позиции</h2><span class="count" id="positionCount">2 активны</span></div>
+        <article class="position"><p class="position-title">Будет ли крупная модель ИИ до конца года?</p><div class="position-row"><span>Исход</span><strong>Да · 68¢</strong></div><div class="position-row" style="margin-top:7px"><span>Объём</span><strong>460 USDC</strong></div><div class="position-row" style="margin-top:7px"><span>Текущая стоимость</span><strong class="positive">512 USDC</strong></div><div class="position-side">В плюсе на 52 USDC</div></article>
+        <article class="position"><p class="position-title">Снизит ли ФРС ставку в декабре?</p><div class="position-row"><span>Исход</span><strong>Нет · 58¢</strong></div><div class="position-row" style="margin-top:7px"><span>Объём</span><strong>280 USDC</strong></div><div class="position-row" style="margin-top:7px"><span>Текущая стоимость</span><strong class="negative">264 USDC</strong></div><div class="position-side negative">В минусе на 16 USDC</div></article>
+        <div class="notice"><strong>Демонстрационный режим.</strong> Баланс, позиции и котировки вымышлены. Здесь нет подключения к блокчейну или реальных денежных операций.</div>
+      </aside>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Основная навигация">
+    <button class="nav-item" type="button" aria-current="page" data-nav="Обзор"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z" stroke-linejoin="round"/></svg>Обзор</button>
+    <button class="nav-item" type="button" data-nav="Рынки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 19V5m0 14h17M7 15l4-4 3 2 6-7" stroke-linecap="round" stroke-linejoin="round"/></svg>Рынки</button>
+    <button class="nav-item" type="button" data-nav="Профиль"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0" stroke-linecap="round"/></svg>Профиль</button>
+  </nav>
+
+  <dialog id="demoDialog" aria-labelledby="dialogTitle">
+    <div class="dialog-inner">
+      <div class="dialog-top"><h2 id="dialogTitle">Запрос на демо-вывод</h2><button class="close-btn" type="button" aria-label="Закрыть окно" data-close>×</button></div>
+      <p class="dialog-copy">Форма нужна только для демонстрации интерфейса. Запрос останется в этом браузере и не будет отправлен оператору или в блокчейн.</p>
+      <form id="withdrawForm">
+        <label class="field-label" for="amount">Сумма, виртуальные USDC</label><input class="field" id="amount" name="amount" type="number" min="1" max="12840" value="250" inputmode="decimal" required>
+        <label class="field-label" for="address">Адрес получателя (необязательно)</label><input class="field" id="address" name="address" type="text" placeholder="В демо можно оставить пустым" autocomplete="off">
+        <p class="field-note">Не вводите настоящий адрес кошелька.</p>
+        <div class="dialog-actions"><button class="btn" type="button" data-close>Отмена</button><button class="btn btn-primary" type="submit">Создать демо-заявку</button></div>
+      </form>
+    </div>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      const applyTelegramTheme = () => document.body.classList.toggle('telegram-light', tg.colorScheme === 'light');
+      applyTelegramTheme();
+      tg.onEvent('themeChanged', applyTelegramTheme);
+    }
+    const dialog = document.querySelector('#demoDialog');
+    const toast = document.querySelector('#toast');
+    let toastTimer;
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+    document.querySelectorAll('[data-action="withdraw"]').forEach(button => button.addEventListener('click', () => dialog.showModal()));
+    document.querySelectorAll('[data-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    document.querySelector('#withdrawForm').addEventListener('submit', event => {
+      event.preventDefault();
+      const amount = new Intl.NumberFormat('ru-RU').format(Number(new FormData(event.currentTarget).get('amount')));
+      dialog.close();
+      showToast(`Демо-заявка на ${amount} USDC создана локально`);
+    });
+    document.querySelectorAll('[data-action="add"]').forEach(button => button.addEventListener('click', () => showToast('Пополнение в демо-версии недоступно')));
+    document.querySelectorAll('[data-trade]').forEach(button => button.addEventListener('click', () => { tg?.HapticFeedback?.selectionChanged(); showToast(`Выбрано «${button.dataset.trade}» · сделка не отправлена`); }));
+    document.querySelectorAll('[data-action="markets"], [data-action="history"]').forEach(button => button.addEventListener('click', () => showToast('Это демонстрационный раздел')));
+    document.querySelectorAll('[data-period]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('[data-period]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+      const variants = {
+        '1Д': 'M0 150 L55 143 L110 158 L165 123 L220 136 L275 107 L330 114 L385 82 L440 93 L495 63 L550 78 L605 49 L660 55 L715 29 L760 34',
+        '1Н': 'M0 166 L55 150 L110 157 L165 118 L220 132 L275 101 L330 116 L385 75 L440 88 L495 59 L550 70 L605 40 L660 52 L715 24 L760 31',
+        '1М': 'M0 174 L55 160 L110 145 L165 151 L220 126 L275 140 L330 96 L385 109 L440 83 L495 91 L550 59 L605 69 L660 47 L715 37 L760 25',
+        'Всё': 'M0 180 L55 171 L110 176 L165 144 L220 157 L275 124 L330 139 L385 102 L440 110 L495 87 L550 98 L605 61 L660 71 L715 42 L760 31'
+      }[button.dataset.period];
+      document.querySelector('#chartLine').setAttribute('d', variants);
+      document.querySelector('#chartArea').setAttribute('d', `${variants} L760 190 L0 190 Z`);
+      const last = variants.trim().split(' ').at(-1).split(',');
+      document.querySelector('#chartDot').setAttribute('cx', last[0]);
+      document.querySelector('#chartDot').setAttribute('cy', last[1]);
+      document.querySelector('.change span').textContent = `за ${button.dataset.period}`;
+    }));
+    document.querySelectorAll('[data-nav]').forEach(button => button.addEventListener('click', () => {
+      document.querySelectorAll('[data-nav]').forEach(item => item.removeAttribute('aria-current'));
+      button.setAttribute('aria-current', 'page');
+      showToast(`${button.dataset.nav} · раздел демо`);
+    }));
+  </script>
+</body>
+</html>
